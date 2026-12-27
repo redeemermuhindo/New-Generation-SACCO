@@ -26,7 +26,10 @@ a.wa{display:block;text-align:center;padding:10px;margin:6px 0;border:1.5px soli
 table{width:100%;border-collapse:collapse}td,th{border:1px solid #e0e0e0;padding:6px;text-align:center}
 .today{background:#eeeeee;font-weight:bold}.member-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .closeBtn{background:#fafafa}
-</style></head><body>
+</style><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a7a42">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png"></head><body>
 
 <header>
 <div class="logo" id="logo"></div>
@@ -354,4 +357,8 @@ function broadcast(){
 }
 function sendUpdate(){db.notice=noticeText.value;db.announcements.push({text:noticeText.value,date:new Date().toISOString(),by:me.name});save();render();alert("Update notice sent. Data kept.")}
 function exportBackup(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="NGS_Backup.json";a.click()}
+</script><script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
 </script></body></html>
