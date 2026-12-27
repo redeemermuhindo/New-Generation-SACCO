@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEW GENERATION SACCO (NGS)</title>
+<style>
+*{box-sizing:border-box;font-family:"Arial Narrow",Arial,sans-serif}
+body{margin:0;background:#f5f5f5;color:#263238;font-size:18px}
+header{background:#eeeeee;border-bottom:2px solid #e0e0e0;padding:16px;text-align:center;position:sticky;top:0;z-index:5}
+.logo{width:76px;height:76px;border:2px solid #bdbdbd;border-radius:50%;margin:auto;display:grid;place-items:center;background:#fff;cursor:pointer;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover}
+.icon{width:22px;height:22px;fill:none;stroke:#455a64;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-right:6px}
+.icon-lg{width:38px;height:38px;fill:none;stroke:#455a64;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:24px;margin:8px 0 2px}.motto{font-style:italic;color:#546e7a}
+.wrap{max-width:760px;margin:auto;padding:14px}
+.card{background:#fff;border:1.5px solid #e0e0e0;border-radius:16px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1.5px solid #cfd8dc;border-radius:10px;background:#fafafa;font-family:"Arial Narrow",Arial,sans-serif;font-size:18px}
+button{width:100%;padding:12px;margin:6px 0;border:1.5px solid #b0bec5;background:#fff;border-radius:10px;font-weight:bold;cursor:pointer;color:#37474f;font-family:"Arial Narrow",Arial,sans-serif;font-size:18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.big{font-size:26px;font-weight:bold;color:#37474f}
+.tag{display:inline-block;border:1px solid #b0bec5;padding:3px 9px;border-radius:20px;background:#fff;font-size:14px}
+.tx{border-bottom:1px solid #eeeeee;padding:9px 0}.small{font-size:15px;color:#607d8b}.hidden{display:none}
+.pic{width:90px;height:90px;border-radius:50%;object-fit:cover;border:2px solid #cfd8dc;background:#fff}
+.pic-sm{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #cfd8dc;background:#fff}
+a.wa{display:block;text-align:center;padding:10px;margin:6px 0;border:1.5px solid #b0bec5;border-radius:10px;color:#37474f;text-decoration:none;font-weight:bold;background:#fff}
+.banner{background:#fff;border:1.5px solid #cfd8dc;padding:12px;border-radius:12px;margin:10px 0}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #e0e0e0;padding:6px;text-align:center}
+.today{background:#eeeeee;font-weight:bold}.member-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.closeBtn{background:#fafafa}
+</style></head><body>
+
+<header>
+<div class="logo" id="logo"></div>
+<h1>NEW GENERATION SACCO (NGS)</h1>
+<div class="motto">"Our Unity is Our Strength"</div>
+<div id="who" class="small"></div>
+</header>
+
+<div class="wrap">
+<div id="notice"></div>
+
+<section id="setupBox" class="card hidden">
+<h3>First Setup - Create Super Admin (Developer / Manager)</h3>
+<p class="small">Do this once only. This is you. Choose a strong 5-digit PIN and keep it secret.</p>
+<input id="sname" placeholder="Your full name">
+<input id="sphone" placeholder="Your phone number">
+<select id="ssex"><option value="">Select Sex</option><option>Male</option><option>Female</option></select>
+<input id="spin" placeholder="Create 5-digit PIN" maxlength="5" inputmode="numeric">
+<button onclick="setupSuper()">Create Super Admin Account</button>
+</section>
+
+<section id="loginBox" class="card hidden">
+<h3>Member Login</h3>
+<input id="lphone" placeholder="Registered phone number" inputmode="tel">
+<input id="lpin" placeholder="5-digit PIN" maxlength="5" inputmode="numeric">
+<button onclick="login(false)">Login to My Account</button>
+<p class="small">Forgot PIN? Contact Secretary.</p>
+</section>
+
+<section id="adminLogin" class="card hidden">
+<h3>Admin / Super Admin Login</h3>
+<input id="aphone" placeholder="Admin phone number">
+<input id="apin" placeholder="5-digit PIN" maxlength="5" inputmode="numeric">
+<button onclick="login(true)">Login</button>
+<button onclick="hideAdmin()">Back to Member Login</button>
+</section>
+
+<section id="app" class="hidden">
+<div class="row3">
+<button onclick="showPanel('calendar')">Calendar</button>
+<button onclick="showPanel('time')">Time</button>
+<button onclick="showPanel('ann')">Announcements</button>
+</div>
+<div id="panel"></div>
+<button onclick="logout()">Logout</button>
+<div id="content"></div>
+</section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const FIREBASE_CONFIG={
+  apiKey: "AIzaSyDtGdFJM2N0BK2DWbgeVswYpikmqbMPanE",
+  authDomain: "new-generation-sacco.firebaseapp.com",
+  projectId: "new-generation-sacco",
+  storageBucket: "new-generation-sacco.firebasestorage.app",
+  messagingSenderId: "455350141318",
+  appId: "1:455350141318:web:81bf04ec4dec2dc1172c07",
+  measurementId: "G-X4Q5YZYGR5"
+};
+let cloudReady=false;
+firebase.initializeApp(FIREBASE_CONFIG);
+const fdb=firebase.firestore();
+firebase.auth().signInAnonymously().then(async()=>{
+  cloudReady=true;
+  try{
+    let doc=await fdb.collection("ngs").doc("appData").get();
+    if(doc.exists && doc.data().db){
+      db=JSON.parse(doc.data().db);
+      localStorage.setItem("NGS_LIVE_DB",JSON.stringify(db));
+      setupBox.classList.add("hidden");
+      if(!me) loginBox.classList.remove("hidden");
+      drawLogo();
+      if(me) render();
+    }
+  }catch(e){alert("Database load error: "+e.message)}
+}).catch(e=>alert("Firebase login error: "+e.message));
+const APP_VERSION="2.0";
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function hashPin(pin,salt){let h=5381,str=salt+":"+pin;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return "h"+h.toString(16)}
+let failed=Number(localStorage.getItem("NGS_FAIL")||0),lockUntil=Number(localStorage.getItem("NGS_LOCK")||0);
+let me=null,taps=0,clockTimer=null,idleTimer;
+function resetIdle(){clearTimeout(idleTimer);if(me)idleTimer=setTimeout(()=>{alert("Logged out for security");logout()},10*60*1000)}
+document.addEventListener("click",resetIdle);
+
+const I={
+wallet:'<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="17" cy="15" r="1"/></svg>',
+chart:'<svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>',
+hands:'<svg class="icon" viewBox="0 0 24 24"><path d="M12 20s-7-4-9-9c-1-3 1-6 4-6 2 0 4 1 5 3 1-2 3-3 5-3 3 0 5 3 4 6-2 5-9 9-9 9z"/></svg>',
+bank:'<svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6"/><path d="M5 9v10M9.5 9v10M14.5 9v10M19 9v10"/><path d="M3 19h18M3 21h18"/></svg>',
+receipt:'<svg class="icon" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1-2 1-2-1-2 1-2-1-2 1V3z"/><path d="M9 8h6M9 12h6"/></svg>',
+people:'<svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-3 3.5-5 7-5s6 2 7 5"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/></svg>',
+plus:'<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+download:'<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>',
+shield:'<svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+bell:'<svg class="icon" viewBox="0 0 24 24"><path d="M18 16H6c1-2 2-3 2-6a4 4 0 0 1 8 0c0 3 1 4 2 6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+image:'<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>',
+x:'<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>'
+};
+
+let db=JSON.parse(localStorage.getItem("NGS_LIVE_DB")||"null");
+function save(){
+  localStorage.setItem("NGS_LIVE_DB",JSON.stringify(db));
+  if(cloudReady){
+    fdb.collection("ngs").doc("appData").set({
+      db:JSON.stringify(db),
+      updatedAt:new Date().toISOString()
+    }).catch(e=>alert("Database save error: "+e.message));
+  }
+}
+function money(n){return "UGX "+Number(n||0).toLocaleString()}
+function fmt(d){return new Date(d).toLocaleString()}
+function drawLogo(){logo.innerHTML=(db&&db.logo)?`<img src="${db.logo}">`:`<svg class="icon-lg" viewBox="0 0 24 24"><path d="M12 21c-4 0-7-3-7-8 0-4 3-8 7-10 4 2 7 6 7 10 0 5-3 8-7 8z"/><path d="M12 21V11"/></svg>`}
+drawLogo();
+if(!db){setupBox.classList.remove("hidden")}else{loginBox.classList.remove("hidden")}
+
+function makeUser(acc,name,phone,pin,role,tag,sex){
+ return {acc,name,phone,pinHash:hashPin(pin,acc),role,tag,sex,pic:"",nin:"",village:"",nextkin:"",savings:0,shares:0,welfare:0,joined:new Date().toISOString()}
+}
+function setupSuper(){
+ if(!sname.value||!sphone.value||!ssex.value||spin.value.length!==5)return alert("Enter name, phone, sex and 5-digit PIN");
+ db={seq:2,logo:"",notice:"Welcome to NEW GENERATION SACCO (NGS). Our Unity is Our Strength.",announcements:[{text:"Welcome to NGS.",date:new Date().toISOString(),by:"Super Admin"}],
+ members:[makeUser("NGS001",sname.value,sphone.value.trim(),spin.value,"super","Super Admin / Developer",ssex.value)],tx:[],loans:[]};
+ save();alert("Super Admin created: NGS001. Now tap logo 5 times and login as Admin with your phone and PIN.");location.reload();
+}
+logo.onclick=()=>{if(!db)return;taps++;setTimeout(()=>taps=0,1500);if(taps>=5){loginBox.classList.add("hidden");adminLogin.classList.remove("hidden");taps=0}};
+function hideAdmin(){adminLogin.classList.add("hidden");loginBox.classList.remove("hidden")}
+
+function login(admin){
+ if(Date.now()<lockUntil)return alert("Locked. Try in "+Math.ceil((lockUntil-Date.now())/60000)+" minutes.");
+ let p=admin?aphone.value.trim():lphone.value.trim(),pin=admin?apin.value.trim():lpin.value.trim();
+ let u=db.members.find(m=>m.phone===p&&m.pinHash===hashPin(pin,m.acc));
+ if(u&&admin&&u.role==="member")u=null;
+ if(u&&!admin&&u.role!=="member")u=null;
+ if(!u){failed++;localStorage.setItem("NGS_FAIL",failed);
+   if(failed>=5){lockUntil=Date.now()+5*60*1000;localStorage.setItem("NGS_LOCK",lockUntil);failed=0;localStorage.setItem("NGS_FAIL",0);return alert("5 wrong attempts. Locked 5 minutes.")}
+   return alert("Wrong phone or PIN")}
+ failed=0;localStorage.setItem("NGS_FAIL",0);me=u;
+ loginBox.classList.add("hidden");adminLogin.classList.add("hidden");app.classList.remove("hidden");
+ who.textContent=me.name+" • "+me.acc+" • "+me.tag;resetIdle();render();
+}
+function logout(){location.reload()}
+function isSuper(){return me.role==="super"}
+function isTreasurer(){return me.tag==="Treasurer"||isSuper()}
+function isLoans(){return me.tag==="Loans Officer"||isSuper()}
+function canManage(){return me.role!=="member"} // super + admins create/delete members
+function myLoans(a){return db.loans.filter(l=>l.acc===a)}
+function loanBal(a){return myLoans(a).reduce((s,l)=>s+l.amount+l.interest-l.paid,0)}
+
+function render(){
+ notice.innerHTML=db.notice?`<div class="banner">${I.bell}${esc(db.notice)}<br><span class="small">Version ${APP_VERSION}</span></div>`:"";
+ me.role==="member"?renderMember():renderAdmin();
+}
+function closePanel(){clearInterval(clockTimer);panel.innerHTML=""}
+function showPanel(type){
+ clearInterval(clockTimer);
+ if(type==="time"){panel.innerHTML=`<div class="card" style="text-align:center"><h3>Time</h3><div class="big" id="clock"></div><div id="cdate"></div><button class="closeBtn" onclick="closePanel()">${I.x}Close Time</button></div>`;
+  let tick=()=>{let d=new Date();clock.textContent=d.toLocaleTimeString();cdate.textContent=d.toDateString()};tick();clockTimer=setInterval(tick,1000)}
+ if(type==="ann"){panel.innerHTML=`<div class="card"><h3>${I.bell}Announcements</h3>${db.announcements.slice().reverse().map(a=>`<div class="tx"><b>${esc(a.text)}</b><br><span class="small">${fmt(a.date)} • By ${esc(a.by)}</span></div>`).join("")||"No announcements"}<button class="closeBtn" onclick="closePanel()">${I.x}Close Announcements</button></div>`}
+ if(type==="calendar"){let d=new Date(),y=d.getFullYear(),m=d.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),cells="";
+  for(let i=0;i<first;i++)cells+="<td></td>";
+  for(let day=1;day<=days;day++)cells+=`<td class="${day===d.getDate()?'today':''}">${day}</td>${(first+day)%7===0?"</tr><tr>":""}`;
+  panel.innerHTML=`<div class="card"><h3>${d.toLocaleString('default',{month:'long'})} ${y}</h3><table><tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr><tr>${cells}</tr></table><button class="closeBtn" onclick="closePanel()">${I.x}Close Calendar</button></div>`}
+}
+// Reports
+function downloadReport(title,headers,rows,format,filename){
+ let table=`<h2>NEW GENERATION SACCO (NGS)</h2><p><i>Our Unity is Our Strength</i></p><h3>${esc(title)}</h3><p>Generated ${new Date().toLocaleString()} by ${esc(me.name)} (${esc(me.tag)})</p><table border="1" cellspacing="0" cellpadding="6"><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
+ if(format==="pdf"){let w=open("","_blank");w.document.write(`<html><body style="font-family:Arial">${table}<script>print()<\/script></body></html>`);w.document.close();return}
+ let ext=format==="excel"?"xls":"doc",mime=format==="excel"?"application/vnd.ms-excel":"application/msword";
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`<html><head><meta charset="UTF-8"></head><body>${table}</body></html>`],{type:mime}));a.download=filename+"."+ext;a.click();
+}
+function weeklySavings(f){if(!isTreasurer())return alert("Only Treasurer");
+ let since=Date.now()-7*864e5,rows=db.tx.filter(t=>t.type==="Savings Deposit"&&new Date(t.date)>=since).map(t=>{let m=db.members.find(x=>x.acc===t.acc);return[m?m.name:t.acc,t.acc,m?m.sex:"",t.amount,fmt(t.date),t.by]});
+ rows.push(["TOTAL","","",rows.reduce((s,r)=>s+Number(r[3]),0),"",""]);
+ downloadReport("Savings Made This Week",["Member","Account","Sex","Amount UGX","Date & Time","Updated By"],rows,f,"NGS_Weekly_Savings")}
+function endPeriod(f){if(!isTreasurer())return alert("Only Treasurer");
+ let rows=db.members.map(m=>[m.name,m.acc,m.sex||"",m.tag,m.savings,m.shares,m.welfare,loanBal(m.acc)]);
+ rows.push(["TOTAL","","","",rows.reduce((s,r)=>s+Number(r[4]),0),rows.reduce((s,r)=>s+Number(r[5]),0),rows.reduce((s,r)=>s+Number(r[6]),0),rows.reduce((s,r)=>s+Number(r[7]),0)]);
+ downloadReport("End of Saving Period - Total Savings",["Member","Account","Sex","Tag","Total Savings UGX","Shares","Welfare","Loan Balance"],rows,f,"NGS_End_Period")}
+function loansReport(f){if(!(isTreasurer()||isLoans()))return alert("Only Treasurer / Loans Officer");
+ let rows=db.loans.map(l=>{let m=db.members.find(x=>x.acc===l.acc);return[m?m.name:l.acc,l.acc,m?m.phone:"",l.amount,l.interest,l.paid,l.amount+l.interest-l.paid,fmt(l.date)]});
+ downloadReport("People With Loans",["Member","Account","Phone","Loan","Interest","Paid","Remaining","Date"],rows,f,"NGS_Loans")}
+function memberSavings(acc,f){if(!(me.acc===acc||isTreasurer()))return alert("Private");
+ let m=db.members.find(x=>x.acc===acc),rows=db.tx.filter(t=>t.acc===acc&&t.type.includes("Savings")).map(t=>[t.type,t.amount,fmt(t.date),t.by,t.note||""]);
+ rows.push(["Current Savings",m.savings,"","",""]);
+ downloadReport(`Savings - ${m.name} (${m.acc})`,["Type","Amount UGX","Date & Timestamp","Updated By","Note"],rows,f,"NGS_Savings_"+acc)}
+
+function fellowHTML(){
+ return `<div class="card"><h3>${I.people}Fellow Members</h3><div class="member-grid">
+ ${db.members.map(m=>`<div class="card">${m.pic?`<img class="pic-sm" src="${m.pic}">`:`<svg class="icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>`}<br><b>${esc(m.name)}</b><br><span class="tag">${esc(m.tag)}</span></div>`).join("")}
+ </div><p class="small">Picture, name and tag only. Other details private.</p></div>`;
+}
+function profileHTML(m,showFinance){
+ return `<div class="card" style="text-align:center">
+ ${m.pic?`<img class="pic" src="${m.pic}">`:`<svg class="icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>`}
+ <h3>${esc(m.name)}</h3><span class="tag">${esc(m.tag)}</span>
+ <p>Account: <b>${m.acc}</b><br>Sex: ${esc(m.sex||'-')}<br>Phone: ${esc(m.phone)}<br>NIN: ${esc(m.nin||'-')}<br>Village: ${esc(m.village||'-')}<br>Next of Kin: ${esc(m.nextkin||'-')}<br>Joined: ${fmt(m.joined)}</p>
+ ${me.acc===m.acc?`<input type="file" accept="image/*" onchange="setPic(event)"><p class="small">Add / change profile picture</p>`:""}
+ ${showFinance?`<div class="row3"><button onclick="memberSavings('${m.acc}','excel')">Excel</button><button onclick="memberSavings('${m.acc}','word')">Word</button><button onclick="memberSavings('${m.acc}','pdf')">PDF</button></div><p class="small">Download savings with timestamps</p>`:""}
+ </div>
+ ${showFinance?`<div class="row">
+ <div class="card">${I.wallet}Current Savings<div class="big">${money(m.savings)}</div></div>
+ <div class="card">${I.chart}Shares<div class="big">${money(m.shares)}</div></div>
+ <div class="card">${I.hands}Welfare<div class="big">${money(m.welfare)}</div></div>
+ <div class="card">${I.bank}Loan Balance<div class="big">${money(loanBal(m.acc))}</div></div></div>
+ <div class="card"><h3>${I.bank}Loans Taken</h3>${myLoans(m.acc).map(l=>`<div class="tx">Taken ${money(l.amount)} + Interest ${money(l.interest)}<br>Paid ${money(l.paid)} | Remaining <b>${money(l.amount+l.interest-l.paid)}</b><br><span class="small">${fmt(l.date)}</span></div>`).join("")||"No loan"}</div>
+ <div class="card"><h3>${I.receipt}All Savings & Transaction History</h3>${db.tx.filter(t=>t.acc===m.acc).slice().reverse().map(t=>`<div class="tx"><b>${esc(t.type)}: ${money(t.amount)}</b><br>${esc(t.note||"")}<br><span class="small">${fmt(t.date)} • Updated by ${esc(t.by)}</span></div>`).join("")||"No transactions yet"}</div>`
+ :`<div class="card">Financial details private to member and Treasurer only.</div>`}`;
+}
+function renderMember(){
+ content.innerHTML=profileHTML(me,true)+fellowHTML()+
+ `<div class="card"><h3>Request</h3><button onclick="waToTag('Loans Officer','loan')">Request Loan (WhatsApp Loans Officer Only)</button>
+ <button onclick="waToTag('Treasurer','withdrawal')">Request Withdrawal (WhatsApp Treasurer)</button></div>`;
+}
+function waToTag(tag,type){
+ let o=db.members.find(m=>m.tag===tag);if(!o)return alert("No "+tag+" added yet. Tell Super Admin.");
+ open(`https://wa.me/${o.phone.replace(/^0/,"256")}?text=${encodeURIComponent(`Hello ${o.name} (${tag}, NGS), I am ${me.name} (${me.acc}). I request a ${type}.`)}`);
+}
+function setPic(e){let r=new FileReader();r.onload=()=>{me.pic=r.result;save();render()};r.readAsDataURL(e.target.files[0])}
+function setLogo(e){let r=new FileReader();r.onload=()=>{db.logo=r.result;save();drawLogo();alert("Logo updated")};r.readAsDataURL(e.target.files[0])}
+function genPin(){let pin;do{pin=String(Math.floor(10000+Math.random()*90000))}while(db.members.some(m=>m.pinHash===hashPin(pin,m.acc)));return pin}
+
+function renderAdmin(){
+ let paidMembers=db.loans.filter(l=>l.amount+l.interest-l.paid<=0),unpaid=db.loans.filter(l=>l.amount+l.interest-l.paid>0);
+ let finance=isTreasurer()?`<div class="row">
+  <div>${I.wallet}All Money Saved<div class="big">${money(db.members.reduce((s,m)=>s+m.savings,0))}</div></div>
+  <div>${I.chart}Shares<div class="big">${money(db.members.reduce((s,m)=>s+m.shares,0))}</div></div>
+  <div>${I.bank}Loans Taken<div class="big">${money(db.loans.reduce((s,l)=>s+l.amount,0))}</div></div>
+  <div>${I.receipt}Loans Paid<div class="big">${money(db.loans.reduce((s,l)=>s+l.paid,0))}</div></div>
+  <div>${I.chart}Profit (Interest)<div class="big">${money(db.loans.reduce((s,l)=>s+l.interest,0))}</div></div>
+  <div>${I.people}Members<div class="big">${db.members.length}</div></div></div>
+  <p><b>Finished paying loans:</b> ${paidMembers.map(l=>esc((db.members.find(m=>m.acc===l.acc)||{}).name||l.acc)).join(", ")||"None"}<br>
+  <b>Haven't finished paying:</b><br>${unpaid.map(l=>esc((db.members.find(m=>m.acc===l.acc)||{}).name||l.acc)+" - "+money(l.amount+l.interest-l.paid)).join("<br>")||"None"}</p>
+  <p><b>Financial Transactions of All Members (Treasurer Only)</b></p>
+  ${db.tx.slice().reverse().slice(0,50).map(t=>{let m=db.members.find(x=>x.acc===t.acc);return `<div class="tx"><b>${esc(m?m.name:t.acc)} (${t.acc})</b> ${esc(t.type)} ${money(t.amount)}<br><span class="small">${fmt(t.date)} • By ${esc(t.by)}</span></div>`}).join("")||"No transactions"}`
+  :`<p>${I.people}Members <b>${db.members.length}</b></p><p class="small">All-member finances private to Treasurer only.</p>`;
+
+ content.innerHTML=`
+ <div class="card"><h3>${I.shield}${esc(me.tag)} Dashboard</h3>${finance}</div>
+
+ ${(isTreasurer()||isLoans())?`<div class="card"><h3>${I.download}Reports - Word / PDF / Excel</h3>
+ ${isTreasurer()?`<p>Savings in a week</p><div class="row3"><button onclick="weeklySavings('excel')">Excel</button><button onclick="weeklySavings('word')">Word</button><button onclick="weeklySavings('pdf')">PDF</button></div>
+ <p>End of period: all members total savings</p><div class="row3"><button onclick="endPeriod('excel')">Excel</button><button onclick="endPeriod('word')">Word</button><button onclick="endPeriod('pdf')">PDF</button></div>`:""}
+ <p>People with loans</p><div class="row3"><button onclick="loansReport('excel')">Excel</button><button onclick="loansReport('word')">Word</button><button onclick="loansReport('pdf')">PDF</button></div></div>`:""}
+
+ ${isSuper()?`<div class="card"><h3>${I.plus}Add Admins First</h3>
+ <input id="aname" placeholder="Admin full name"><input id="aphone2" placeholder="Admin phone">
+ <select id="atag"><option>Chairperson</option><option>Treasurer</option><option>Loans Officer</option><option>Secretary</option></select>
+ <select id="asex"><option value="">Select Sex</option><option>Male</option><option>Female</option></select>
+ <button onclick="createAdmin()">Create Admin & Generate PIN</button><div id="adminPin"></div></div>
+ <div class="card"><h3>${I.image}Edit SACCO Logo</h3><input type="file" accept="image/*" onchange="setLogo(event)"></div>`:""}
+
+ <div class="card"><h3>${I.plus}Create New Member Account</h3>
+ <input id="nname" placeholder="Full name"><input id="nphone" placeholder="Phone">
+ <select id="nsex"><option value="">Select Sex</option><option>Male</option><option>Female</option></select>
+ <input id="nnin" placeholder="NIN"><input id="nvillage" placeholder="Village"><input id="nkin" placeholder="Next of kin phone">
+ <button onclick="createMember()">Create & Generate 5-Digit PIN</button><div id="newpin"></div></div>
+
+ ${(isTreasurer()||isLoans())?`<div class="card"><h3>${I.wallet}Update Money</h3>
+ <select id="sel">${db.members.map(m=>`<option value="${m.acc}">${m.acc} - ${esc(m.name)} (${esc(m.tag)})</option>`).join("")}</select>
+ <select id="ttype">
+ ${isTreasurer()?`<option>Savings Deposit</option><option>Savings Withdrawal</option><option>Shares Deposit</option><option>Welfare Deposit</option>`:""}
+ ${isLoans()?`<option>Loan Given</option><option>Loan Repayment</option>`:""}
+ </select><input id="amt" type="number" placeholder="Amount UGX"><input id="note" placeholder="Note">
+ <button onclick="addTx()">Save - Auto Add to Current Savings</button></div>`:""}
+
+ <div class="card"><h3>${I.people}All Members (Admin View)</h3>
+ ${db.members.map(m=>`<div class="tx"><b>${m.acc} - ${esc(m.name)}</b> <span class="tag">${esc(m.tag)}</span><br>${esc(m.sex||"")} | ${esc(m.phone)} ${isTreasurer()?"| Current Savings "+money(m.savings):""}
+ <div class="row"><button onclick="viewMember('${m.acc}')">View</button>
+ ${isSuper()&&m.role==="member"?`<button onclick="promote('${m.acc}')">Make Admin</button>`:""}
+ ${isSuper()&&m.role==="admin"?`<button onclick="demote('${m.acc}')">Remove Admin</button>`:""}
+ ${m.role!=="super"?`<button onclick="delMember('${m.acc}')">Delete</button>`:""}</div></div>`).join("")}
+ <div id="viewBox"></div></div>
+
+ ${fellowHTML()}
+
+ <div class="card"><h3>Message All Members on WhatsApp + Announcement</h3>
+ <textarea id="bmsg" placeholder="Message..."></textarea>
+ <button onclick="broadcast()">Save Announcement & Create WhatsApp Buttons</button><div id="blist"></div></div>
+
+ ${isSuper()?`<div class="card"><h3>App Update Notification</h3>
+ <textarea id="noticeText">${esc(db.notice)}</textarea>
+ <button onclick="sendUpdate()">Send Update Notice (Data Not Lost)</button>
+ <button onclick="exportBackup()">Download Backup Data</button></div>`:""}
+
+ <div class="card"><h3>My Own Account</h3>${profileHTML(me,true)}</div>`;
+}
+function createAdmin(){
+ if(!aname.value||!aphone2.value||!asex.value)return alert("Enter name, phone, sex");
+ if(db.members.find(m=>m.phone===aphone2.value.trim()))return alert("Phone already registered");
+ let acc="NGS"+String(db.seq++).padStart(3,"0"),pin=genPin();
+ db.members.push(makeUser(acc,aname.value,aphone2.value.trim(),pin,"admin",atag.value,asex.value));
+ save();render();adminPin.innerHTML=`<div class="banner">Created ${esc(atag.value)} <b>${acc}</b><br>PIN: <b style="font-size:26px">${pin}</b></div>`;
+}
+function createMember(){
+ if(!nname.value||!nphone.value||!nsex.value)return alert("Enter name, phone, sex");
+ if(db.members.find(m=>m.phone===nphone.value.trim()))return alert("Phone already registered");
+ let acc="NGS"+String(db.seq++).padStart(3,"0"),pin=genPin();
+ let m=makeUser(acc,nname.value,nphone.value.trim(),pin,"member","Member",nsex.value);
+ m.nin=nnin.value;m.village=nvillage.value;m.nextkin=nkin.value;db.members.push(m);
+ save();render();newpin.innerHTML=`<div class="banner">Created <b>${acc}</b><br>Give member PIN: <b style="font-size:26px">${pin}</b></div>`;
+}
+function addTx(){
+ let m=db.members.find(x=>x.acc===sel.value),a=Number(amt.value);if(!a||a<=0)return alert("Enter amount");
+ let type=ttype.value;
+ if(type==="Savings Deposit")m.savings+=a;
+ if(type==="Savings Withdrawal"){if(a>m.savings)return alert("Not enough savings");m.savings-=a}
+ if(type==="Shares Deposit")m.shares+=a;
+ if(type==="Welfare Deposit")m.welfare+=a;
+ if(type==="Loan Given"){let interest=Math.round(a*0.10);db.loans.push({acc:m.acc,amount:a,interest,paid:0,date:new Date().toISOString()});note.value=(note.value||"")+" Interest 10% "+money(interest)}
+ if(type==="Loan Repayment"){let l=db.loans.find(x=>x.acc===m.acc&&x.amount+x.interest-x.paid>0);if(!l)return alert("No unpaid loan");l.paid+=a}
+ db.tx.push({acc:m.acc,type,amount:a,date:new Date().toISOString(),by:me.name+" ("+me.tag+")",note:note.value});
+ save();alert("Saved. "+m.name+" Current Savings: "+money(m.savings));render();
+}
+function viewMember(acc){let m=db.members.find(x=>x.acc===acc);viewBox.innerHTML=profileHTML(m,isTreasurer()||me.acc===acc);viewBox.scrollIntoView()}
+function promote(acc){let tag=prompt("Tag: Chairperson, Treasurer, Loans Officer, Secretary","Secretary");if(!tag)return;let m=db.members.find(x=>x.acc===acc);m.role="admin";m.tag=tag;save();render()}
+function demote(acc){let m=db.members.find(x=>x.acc===acc);m.role="member";m.tag="Member";save();render()}
+function delMember(acc){if(confirm("Delete this person?")){db.members=db.members.filter(m=>m.acc!==acc);save();render()}}
+function broadcast(){
+ if(bmsg.value){db.announcements.push({text:bmsg.value,date:new Date().toISOString(),by:me.name+" ("+me.tag+")"});db.notice=bmsg.value;save()}
+ let msg=encodeURIComponent(bmsg.value);
+ blist.innerHTML=db.members.filter(m=>m.role==="member").map(m=>`<a class="wa" target="_blank" href="https://wa.me/${m.phone.replace(/^0/,"256")}?text=${msg}">Send to ${esc(m.name)} (${esc(m.phone)})</a>`).join("");
+ alert("Saved in Announcements");
+}
+function sendUpdate(){db.notice=noticeText.value;db.announcements.push({text:noticeText.value,date:new Date().toISOString(),by:me.name});save();render();alert("Update notice sent. Data kept.")}
+function exportBackup(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="NGS_Backup.json";a.click()}
+</script></body></html>
